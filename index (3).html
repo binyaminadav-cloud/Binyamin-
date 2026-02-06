@@ -1,0 +1,1089 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#6366f1">
+    <title>מסמכים</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src='https://cdn.jsdelivr.net/npm/tesseract.js@4/dist/tesseract.min.js'></script>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #1f2937;
+            --secondary: #6b7280;
+            --background: #ffffff;
+            --surface: #f9fafb;
+            --border: #e5e7eb;
+            
+            /* Vibrant colors for categories */
+            --purple: #8b5cf6;
+            --purple-light: #ede9fe;
+            --blue: #3b82f6;
+            --blue-light: #dbeafe;
+            --green: #10b981;
+            --green-light: #d1fae5;
+            --orange: #f59e0b;
+            --orange-light: #fef3c7;
+            --pink: #ec4899;
+            --pink-light: #fce7f3;
+            --red: #ef4444;
+            --red-light: #fee2e2;
+            --teal: #14b8a6;
+            --teal-light: #ccfbf1;
+            --indigo: #6366f1;
+            --indigo-light: #e0e7ff;
+            
+            --spacing: 8px;
+        }
+
+        body {
+            font-family: 'Heebo', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, #f0f9ff 0%, #f5f3ff 50%, #fef3c7 100%);
+            min-height: 100vh;
+            color: var(--primary);
+            line-height: 1.6;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .app {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: calc(var(--spacing) * 3);
+        }
+
+        /* Header */
+        .header {
+            padding: calc(var(--spacing) * 4) 0;
+            text-align: center;
+            margin-bottom: calc(var(--spacing) * 4);
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            font-weight: 600;
+            background: linear-gradient(135deg, var(--purple), var(--blue), var(--pink));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: calc(var(--spacing) * 1);
+        }
+
+        .header p {
+            font-size: 1rem;
+            color: var(--secondary);
+        }
+
+        /* Categories - colorful cards */
+        .categories {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: calc(var(--spacing) * 2);
+            margin-bottom: calc(var(--spacing) * 4);
+        }
+
+        .category {
+            background: white;
+            border: 2px solid var(--border);
+            border-radius: 16px;
+            padding: calc(var(--spacing) * 3);
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+        }
+
+        .category:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 24px rgba(0, 0, 0, 0.08);
+        }
+
+        .category.active {
+            border-width: 3px;
+        }
+
+        .category-icon {
+            font-size: 2.5rem;
+            margin-bottom: calc(var(--spacing) * 1);
+        }
+
+        .category-name {
+            font-size: 0.875rem;
+            font-weight: 600;
+            margin-bottom: calc(var(--spacing) * 1);
+            color: var(--primary);
+        }
+
+        .category-count {
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+
+        .category-edit {
+            position: absolute;
+            top: 8px;
+            left: 8px;
+            width: 24px;
+            height: 24px;
+            background: rgba(255, 255, 255, 0.9);
+            border: 1px solid var(--border);
+            border-radius: 50%;
+            font-size: 0.875rem;
+            opacity: 0;
+            transition: opacity 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+
+        .category:hover .category-edit {
+            opacity: 1;
+        }
+
+        .category-add {
+            background: var(--surface);
+            border: 2px dashed var(--border);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 120px;
+        }
+
+        .category-add:hover {
+            border-color: var(--indigo);
+            background: var(--indigo-light);
+        }
+
+        /* Color variants for categories */
+        .category[data-color="purple"] { border-color: var(--purple); }
+        .category[data-color="purple"] .category-count { color: var(--purple); }
+        .category[data-color="purple"].active { background: var(--purple-light); }
+
+        .category[data-color="blue"] { border-color: var(--blue); }
+        .category[data-color="blue"] .category-count { color: var(--blue); }
+        .category[data-color="blue"].active { background: var(--blue-light); }
+
+        .category[data-color="green"] { border-color: var(--green); }
+        .category[data-color="green"] .category-count { color: var(--green); }
+        .category[data-color="green"].active { background: var(--green-light); }
+
+        .category[data-color="orange"] { border-color: var(--orange); }
+        .category[data-color="orange"] .category-count { color: var(--orange); }
+        .category[data-color="orange"].active { background: var(--orange-light); }
+
+        .category[data-color="pink"] { border-color: var(--pink); }
+        .category[data-color="pink"] .category-count { color: var(--pink); }
+        .category[data-color="pink"].active { background: var(--pink-light); }
+
+        .category[data-color="teal"] { border-color: var(--teal); }
+        .category[data-color="teal"] .category-count { color: var(--teal); }
+        .category[data-color="teal"].active { background: var(--teal-light); }
+
+        .category[data-color="indigo"] { border-color: var(--indigo); }
+        .category[data-color="indigo"] .category-count { color: var(--indigo); }
+        .category[data-color="indigo"].active { background: var(--indigo-light); }
+
+        .category[data-color="red"] { border-color: var(--red); }
+        .category[data-color="red"] .category-count { color: var(--red); }
+        .category[data-color="red"].active { background: var(--red-light); }
+
+        /* Actions */
+        .actions {
+            display: flex;
+            gap: calc(var(--spacing) * 2);
+            margin-bottom: calc(var(--spacing) * 4);
+        }
+
+        .btn {
+            flex: 1;
+            padding: calc(var(--spacing) * 2) calc(var(--spacing) * 3);
+            border: 2px solid;
+            border-radius: 12px;
+            font-size: 0.9375rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-family: 'Heebo', sans-serif;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--purple), var(--indigo));
+            color: white;
+            border-color: transparent;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(99, 102, 241, 0.3);
+        }
+
+        .btn-secondary {
+            background: white;
+            color: var(--primary);
+            border-color: var(--border);
+        }
+
+        .btn-secondary:hover {
+            border-color: var(--indigo);
+            background: var(--indigo-light);
+        }
+
+        /* Search with scan option */
+        .search-container {
+            position: relative;
+            margin-bottom: calc(var(--spacing) * 4);
+        }
+
+        .search {
+            position: relative;
+        }
+
+        .search input {
+            width: 100%;
+            padding: calc(var(--spacing) * 2) calc(var(--spacing) * 8) calc(var(--spacing) * 2) calc(var(--spacing) * 3);
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            font-size: 1rem;
+            font-family: 'Heebo', sans-serif;
+            background: white;
+            transition: all 0.2s ease;
+        }
+
+        .search input:focus {
+            outline: none;
+            border-color: var(--indigo);
+            box-shadow: 0 0 0 3px var(--indigo-light);
+        }
+
+        .search-icon {
+            position: absolute;
+            left: calc(var(--spacing) * 2);
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--secondary);
+            font-size: 1.25rem;
+        }
+
+        .search-scan-btn {
+            position: absolute;
+            left: calc(var(--spacing) * 6);
+            top: 50%;
+            transform: translateY(-50%);
+            background: linear-gradient(135deg, var(--purple), var(--indigo));
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-size: 0.875rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .search-scan-btn:hover {
+            transform: translateY(-50%) scale(1.05);
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+        }
+
+        /* Documents */
+        .docs {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: calc(var(--spacing) * 3);
+        }
+
+        .doc {
+            background: white;
+            border: 2px solid var(--border);
+            border-radius: 16px;
+            padding: calc(var(--spacing) * 3);
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+        }
+
+        .doc:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 16px 32px rgba(0, 0, 0, 0.1);
+        }
+
+        .doc-icon {
+            font-size: 3rem;
+            text-align: center;
+            margin-bottom: calc(var(--spacing) * 2);
+        }
+
+        .doc-category-badge {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            margin-bottom: calc(var(--spacing) * 1);
+        }
+
+        .doc-name {
+            font-weight: 600;
+            font-size: 1rem;
+            margin-bottom: calc(var(--spacing) * 1);
+            color: var(--primary);
+        }
+
+        .doc-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: calc(var(--spacing) * 2);
+            padding-top: calc(var(--spacing) * 2);
+            border-top: 1px solid var(--border);
+            font-size: 0.8125rem;
+            color: var(--secondary);
+        }
+
+        .delete {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            width: 32px;
+            height: 32px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 50%;
+            color: var(--secondary);
+            font-size: 1.125rem;
+            cursor: pointer;
+            opacity: 0;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .doc:hover .delete {
+            opacity: 1;
+        }
+
+        .delete:hover {
+            background: var(--red);
+            color: white;
+            border-color: var(--red);
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(10px);
+            z-index: 1000;
+            overflow-y: auto;
+            padding: calc(var(--spacing) * 3);
+        }
+
+        .modal.active {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 20px;
+            padding: calc(var(--spacing) * 4);
+            max-width: 500px;
+            width: 100%;
+            box-shadow: 0 24px 48px rgba(0, 0, 0, 0.2);
+            animation: modalIn 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        @keyframes modalIn {
+            from {
+                opacity: 0;
+                transform: scale(0.95) translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+
+        .modal h2 {
+            font-size: 1.75rem;
+            font-weight: 600;
+            margin-bottom: calc(var(--spacing) * 3);
+            color: var(--primary);
+        }
+
+        .form-group {
+            margin-bottom: calc(var(--spacing) * 3);
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: calc(var(--spacing) * 1);
+            color: var(--secondary);
+            font-weight: 600;
+            font-size: 0.875rem;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: calc(var(--spacing) * 2);
+            border: 2px solid var(--border);
+            border-radius: 10px;
+            font-size: 0.9375rem;
+            font-family: 'Heebo', sans-serif;
+            background: var(--surface);
+            transition: all 0.2s;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: var(--indigo);
+            background: white;
+            box-shadow: 0 0 0 3px var(--indigo-light);
+        }
+
+        .color-picker {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: calc(var(--spacing) * 1);
+            margin-top: calc(var(--spacing) * 1);
+        }
+
+        .color-option {
+            width: 100%;
+            aspect-ratio: 1;
+            border-radius: 8px;
+            border: 3px solid transparent;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .color-option:hover {
+            transform: scale(1.1);
+        }
+
+        .color-option.selected {
+            border-color: var(--primary);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: calc(var(--spacing) * 2);
+            margin-top: calc(var(--spacing) * 4);
+        }
+
+        video {
+            width: 100%;
+            border-radius: 12px;
+            margin: calc(var(--spacing) * 2) 0;
+        }
+
+        canvas {
+            display: none;
+        }
+
+        .processing {
+            display: none;
+            text-align: center;
+            padding: calc(var(--spacing) * 4);
+            background: var(--surface);
+            border-radius: 12px;
+            margin: calc(var(--spacing) * 2) 0;
+        }
+
+        .processing.active {
+            display: block;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid var(--border);
+            border-top-color: var(--indigo);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin: 0 auto calc(var(--spacing) * 2);
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .empty {
+            text-align: center;
+            padding: calc(var(--spacing) * 10) calc(var(--spacing) * 4);
+        }
+
+        .empty-icon {
+            font-size: 4rem;
+            margin-bottom: calc(var(--spacing) * 2);
+            opacity: 0.3;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: calc(var(--spacing) * 3);
+            right: calc(var(--spacing) * 3);
+            background: linear-gradient(135deg, var(--green), var(--teal));
+            color: white;
+            padding: calc(var(--spacing) * 2) calc(var(--spacing) * 3);
+            border-radius: 12px;
+            font-weight: 600;
+            box-shadow: 0 8px 24px rgba(16, 185, 129, 0.3);
+            transform: translateY(150%);
+            transition: transform 0.3s;
+            z-index: 2000;
+        }
+
+        .toast.show {
+            transform: translateY(0);
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        @media (max-width: 768px) {
+            .app {
+                padding: calc(var(--spacing) * 2);
+            }
+
+            .categories {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .actions {
+                flex-direction: column;
+            }
+
+            .docs {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app">
+        <header class="header">
+            <h1>מסמכים שלי</h1>
+            <p>כל המסמכים במקום אחד</p>
+        </header>
+
+        <div class="categories" id="categories">
+            <!-- Categories will be rendered here -->
+        </div>
+
+        <div class="actions">
+            <button class="btn btn-primary" onclick="openScanner()">
+                📸 סרוק מסמך
+            </button>
+            <button class="btn btn-secondary" onclick="openUpload()">
+                📤 העלה קובץ
+            </button>
+        </div>
+
+        <div class="search-container">
+            <div class="search">
+                <span class="search-icon">🔍</span>
+                <input type="text" id="search" placeholder="חיפוש מסמכים...">
+                <button class="search-scan-btn" onclick="openScanner()">סרוק עכשיו</button>
+            </div>
+        </div>
+
+        <div class="docs" id="docs">
+            <div class="empty">
+                <div class="empty-icon">📄</div>
+                <h3>אין מסמכים עדיין</h3>
+                <p>התחל לסרוק מסמכים</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Category Modal -->
+    <div class="modal" id="categoryModal">
+        <div class="modal-content">
+            <h2 id="categoryModalTitle">קטגוריה חדשה</h2>
+            <div class="form-group">
+                <label>שם הקטגוריה</label>
+                <input type="text" id="categoryName" placeholder="למשל: תלושי שכר">
+            </div>
+            <div class="form-group">
+                <label>אייקון</label>
+                <input type="text" id="categoryIcon" placeholder="למשל: 💰" maxlength="2">
+            </div>
+            <div class="form-group">
+                <label>צבע</label>
+                <div class="color-picker">
+                    <div class="color-option" data-color="purple" style="background: var(--purple)"></div>
+                    <div class="color-option" data-color="blue" style="background: var(--blue)"></div>
+                    <div class="color-option" data-color="green" style="background: var(--green)"></div>
+                    <div class="color-option" data-color="orange" style="background: var(--orange)"></div>
+                    <div class="color-option" data-color="pink" style="background: var(--pink)"></div>
+                    <div class="color-option" data-color="teal" style="background: var(--teal)"></div>
+                    <div class="color-option" data-color="indigo" style="background: var(--indigo)"></div>
+                    <div class="color-option" data-color="red" style="background: var(--red)"></div>
+                </div>
+                <input type="hidden" id="categoryColor" value="purple">
+            </div>
+            <div class="modal-buttons">
+                <button class="btn btn-secondary" onclick="closeCategoryModal()">ביטול</button>
+                <button class="btn btn-primary" id="deleteCategoryBtn" onclick="deleteCategory()" style="display:none; background: var(--red);">מחק</button>
+                <button class="btn btn-primary" onclick="saveCategory()">שמור</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scanner Modal -->
+    <div class="modal" id="scannerModal">
+        <div class="modal-content">
+            <h2>סריקת מסמך</h2>
+            <video id="video" autoplay playsinline></video>
+            <canvas id="canvas"></canvas>
+            
+            <div class="processing" id="processing">
+                <div class="spinner"></div>
+                <h3>מעבד מסמך</h3>
+                <p id="processingStatus">מזהה טקסט</p>
+            </div>
+
+            <div id="scanForm" style="display:none;">
+                <div class="form-group">
+                    <label>קטגוריה</label>
+                    <select id="docCategory"></select>
+                </div>
+                <div class="form-group">
+                    <label>שם מסמך</label>
+                    <input type="text" id="docName">
+                </div>
+                <div class="form-group">
+                    <label>תאריך</label>
+                    <input type="text" id="docDate">
+                </div>
+            </div>
+
+            <div class="modal-buttons">
+                <button class="btn btn-secondary" onclick="closeScanner()">ביטול</button>
+                <button class="btn btn-primary" id="captureBtn" onclick="capture()">צלם</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Upload Modal -->
+    <div class="modal" id="uploadModal">
+        <div class="modal-content">
+            <h2>העלאת קובץ</h2>
+            <input type="file" id="fileInput" accept="image/*,.pdf">
+            <button class="btn btn-primary" onclick="document.getElementById('fileInput').click()">
+                בחר קובץ
+            </button>
+            <p id="fileName" style="margin: calc(var(--spacing) * 2) 0; color: var(--secondary);"></p>
+            
+            <div class="processing" id="uploadProcessing">
+                <div class="spinner"></div>
+                <h3>מעבד קובץ</h3>
+            </div>
+
+            <div id="uploadForm" style="display:none;">
+                <div class="form-group">
+                    <label>קטגוריה</label>
+                    <select id="uploadCategory"></select>
+                </div>
+                <div class="form-group">
+                    <label>שם מסמך</label>
+                    <input type="text" id="uploadDocName">
+                </div>
+                <div class="form-group">
+                    <label>תאריך</label>
+                    <input type="text" id="uploadDocDate">
+                </div>
+            </div>
+
+            <div class="modal-buttons">
+                <button class="btn btn-secondary" onclick="closeUpload()">ביטול</button>
+                <button class="btn btn-primary" onclick="saveUpload()">שמור</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+        let docs = [];
+        let categories = [
+            { id: 1, name: 'כל המסמכים', icon: '📁', color: 'indigo' },
+            { id: 2, name: 'תלושי שכר', icon: '💰', color: 'green' },
+            { id: 3, name: 'בריאות', icon: '🏥', color: 'red' },
+            { id: 4, name: 'בנק', icon: '🏦', color: 'blue' },
+            { id: 5, name: 'ביטוח', icon: '🛡️', color: 'purple' }
+        ];
+        let activeCategory = 1;
+        let editingCategoryId = null;
+        let stream = null;
+        let capturedImage = null;
+        let ocrText = '';
+
+        function init() {
+            loadData();
+            renderCategories();
+            renderDocs();
+            setupColorPicker();
+            document.getElementById('search').addEventListener('input', renderDocs);
+            document.getElementById('fileInput').addEventListener('change', handleFileSelect);
+        }
+
+        function loadData() {
+            const savedDocs = localStorage.getItem('docs-colorful');
+            const savedCats = localStorage.getItem('categories-colorful');
+            if (savedDocs) docs = JSON.parse(savedDocs);
+            if (savedCats) categories = JSON.parse(savedCats);
+        }
+
+        function saveData() {
+            localStorage.setItem('docs-colorful', JSON.stringify(docs));
+            localStorage.setItem('categories-colorful', JSON.stringify(categories));
+        }
+
+        function renderCategories() {
+            const container = document.getElementById('categories');
+            container.innerHTML = categories.map(cat => {
+                const count = cat.id === 1 ? docs.length : docs.filter(d => d.categoryId === cat.id).length;
+                const activeClass = activeCategory === cat.id ? 'active' : '';
+                return `
+                    <div class="category ${activeClass}" data-color="${cat.color}" onclick="selectCategory(${cat.id})">
+                        ${cat.id !== 1 ? `<div class="category-edit" onclick="event.stopPropagation(); editCategory(${cat.id})">✏️</div>` : ''}
+                        <div class="category-icon">${cat.icon}</div>
+                        <div class="category-name">${cat.name}</div>
+                        <div class="category-count">${count}</div>
+                    </div>
+                `;
+            }).join('') + `
+                <div class="category category-add" onclick="openCategoryModal()">
+                    <div style="font-size: 2.5rem; margin-bottom: 8px;">+</div>
+                    <div style="font-weight: 600; color: var(--secondary);">קטגוריה חדשה</div>
+                </div>
+            `;
+
+            // Update category selects
+            const catOptions = categories.filter(c => c.id !== 1).map(c => 
+                `<option value="${c.id}">${c.icon} ${c.name}</option>`
+            ).join('');
+            document.getElementById('docCategory').innerHTML = catOptions;
+            document.getElementById('uploadCategory').innerHTML = catOptions;
+        }
+
+        function selectCategory(id) {
+            activeCategory = id;
+            renderCategories();
+            renderDocs();
+        }
+
+        function openCategoryModal() {
+            editingCategoryId = null;
+            document.getElementById('categoryModalTitle').textContent = 'קטגוריה חדשה';
+            document.getElementById('categoryName').value = '';
+            document.getElementById('categoryIcon').value = '';
+            document.getElementById('categoryColor').value = 'purple';
+            document.getElementById('deleteCategoryBtn').style.display = 'none';
+            document.querySelectorAll('.color-option').forEach(el => el.classList.remove('selected'));
+            document.querySelector('.color-option[data-color="purple"]').classList.add('selected');
+            document.getElementById('categoryModal').classList.add('active');
+        }
+
+        function editCategory(id) {
+            const cat = categories.find(c => c.id === id);
+            if (!cat) return;
+            
+            editingCategoryId = id;
+            document.getElementById('categoryModalTitle').textContent = 'עריכת קטגוריה';
+            document.getElementById('categoryName').value = cat.name;
+            document.getElementById('categoryIcon').value = cat.icon;
+            document.getElementById('categoryColor').value = cat.color;
+            document.getElementById('deleteCategoryBtn').style.display = 'block';
+            document.querySelectorAll('.color-option').forEach(el => el.classList.remove('selected'));
+            document.querySelector(`.color-option[data-color="${cat.color}"]`).classList.add('selected');
+            document.getElementById('categoryModal').classList.add('active');
+        }
+
+        function closeCategoryModal() {
+            document.getElementById('categoryModal').classList.remove('active');
+        }
+
+        function saveCategory() {
+            const name = document.getElementById('categoryName').value.trim();
+            const icon = document.getElementById('categoryIcon').value.trim();
+            const color = document.getElementById('categoryColor').value;
+
+            if (!name) {
+                showToast('נא להזין שם');
+                return;
+            }
+
+            if (editingCategoryId) {
+                const cat = categories.find(c => c.id === editingCategoryId);
+                cat.name = name;
+                cat.icon = icon || cat.icon;
+                cat.color = color;
+            } else {
+                const newId = Math.max(...categories.map(c => c.id)) + 1;
+                categories.push({
+                    id: newId,
+                    name: name,
+                    icon: icon || '📄',
+                    color: color
+                });
+            }
+
+            saveData();
+            renderCategories();
+            closeCategoryModal();
+            showToast('קטגוריה נשמרה');
+        }
+
+        function deleteCategory() {
+            if (!editingCategoryId || editingCategoryId === 1) return;
+            
+            if (confirm('למחוק קטגוריה זו? המסמכים יישארו ללא קטגוריה.')) {
+                docs.forEach(doc => {
+                    if (doc.categoryId === editingCategoryId) {
+                        doc.categoryId = null;
+                    }
+                });
+                categories = categories.filter(c => c.id !== editingCategoryId);
+                saveData();
+                renderCategories();
+                renderDocs();
+                closeCategoryModal();
+                showToast('קטגוריה נמחקה');
+            }
+        }
+
+        function setupColorPicker() {
+            document.querySelectorAll('.color-option').forEach(el => {
+                el.addEventListener('click', function() {
+                    document.querySelectorAll('.color-option').forEach(e => e.classList.remove('selected'));
+                    this.classList.add('selected');
+                    document.getElementById('categoryColor').value = this.dataset.color;
+                });
+            });
+        }
+
+        function renderDocs() {
+            const container = document.getElementById('docs');
+            const search = document.getElementById('search').value.toLowerCase();
+            
+            let filtered = activeCategory === 1 ? docs : docs.filter(d => d.categoryId === activeCategory);
+            
+            if (search) {
+                filtered = filtered.filter(d => 
+                    d.name.toLowerCase().includes(search) ||
+                    (d.ocrText && d.ocrText.toLowerCase().includes(search))
+                );
+            }
+            
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="empty">
+                        <div class="empty-icon">🔍</div>
+                        <h3>לא נמצאו מסמכים</h3>
+                        <p>נסה חיפוש אחר</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            container.innerHTML = filtered.map(doc => {
+                const cat = categories.find(c => c.id === doc.categoryId);
+                const catColor = cat ? cat.color : 'indigo';
+                return `
+                    <div class="doc">
+                        <button class="delete" onclick="deleteDoc(${docs.indexOf(doc)})">×</button>
+                        <div class="doc-icon">${cat ? cat.icon : '📄'}</div>
+                        <div class="doc-category-badge" style="background: var(--${catColor}-light); color: var(--${catColor});">
+                            ${cat ? cat.name : 'ללא קטגוריה'}
+                        </div>
+                        <div class="doc-name">${doc.name}</div>
+                        <div class="doc-meta">
+                            <span>${new Date(doc.timestamp).toLocaleDateString('he-IL')}</span>
+                            <span>${doc.ocr ? '🔍' : ''}</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        async function openScanner() {
+            document.getElementById('scannerModal').classList.add('active');
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { facingMode: 'environment' } 
+                });
+                document.getElementById('video').srcObject = stream;
+            } catch(e) {
+                showToast('לא ניתן לגשת למצלמה');
+                closeScanner();
+            }
+        }
+
+        function closeScanner() {
+            if (stream) {
+                stream.getTracks().forEach(t => t.stop());
+                stream = null;
+            }
+            document.getElementById('scannerModal').classList.remove('active');
+            document.getElementById('processing').classList.remove('active');
+            document.getElementById('scanForm').style.display = 'none';
+        }
+
+        async function capture() {
+            const video = document.getElementById('video');
+            const canvas = document.getElementById('canvas');
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            canvas.getContext('2d').drawImage(video, 0, 0);
+            
+            capturedImage = canvas.toDataURL('image/jpeg', 0.9);
+            
+            document.getElementById('processing').classList.add('active');
+            document.getElementById('captureBtn').textContent = 'מעבד...';
+            document.getElementById('captureBtn').disabled = true;
+            
+            // Simulate OCR
+            setTimeout(() => {
+                ocrText = 'טקסט לדוגמה';
+                document.getElementById('processing').classList.remove('active');
+                document.getElementById('scanForm').style.display = 'block';
+                document.getElementById('docName').value = 'מסמך חדש';
+                document.getElementById('docDate').value = new Date().toLocaleDateString('he-IL');
+                document.getElementById('captureBtn').textContent = 'שמור';
+                document.getElementById('captureBtn').disabled = false;
+                document.getElementById('captureBtn').onclick = saveScan;
+            }, 2000);
+        }
+
+        function saveScan() {
+            const doc = {
+                name: document.getElementById('docName').value,
+                categoryId: parseInt(document.getElementById('docCategory').value),
+                date: document.getElementById('docDate').value,
+                timestamp: Date.now(),
+                ocr: true,
+                ocrText: ocrText,
+                image: capturedImage
+            };
+            
+            docs.unshift(doc);
+            saveData();
+            renderCategories();
+            renderDocs();
+            closeScanner();
+            showToast('מסמך נשמר');
+        }
+
+        function openUpload() {
+            document.getElementById('uploadModal').classList.add('active');
+        }
+
+        function closeUpload() {
+            document.getElementById('uploadModal').classList.remove('active');
+            document.getElementById('fileInput').value = '';
+            document.getElementById('fileName').textContent = '';
+            document.getElementById('uploadForm').style.display = 'none';
+        }
+
+        function handleFileSelect(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            
+            document.getElementById('fileName').textContent = file.name;
+            document.getElementById('uploadProcessing').classList.add('active');
+            
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                capturedImage = event.target.result;
+                setTimeout(() => {
+                    document.getElementById('uploadProcessing').classList.remove('active');
+                    document.getElementById('uploadForm').style.display = 'block';
+                    document.getElementById('uploadDocName').value = file.name.split('.')[0];
+                    document.getElementById('uploadDocDate').value = new Date().toLocaleDateString('he-IL');
+                }, 1500);
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function saveUpload() {
+            const doc = {
+                name: document.getElementById('uploadDocName').value,
+                categoryId: parseInt(document.getElementById('uploadCategory').value),
+                date: document.getElementById('uploadDocDate').value,
+                timestamp: Date.now(),
+                ocr: false,
+                image: capturedImage
+            };
+            
+            docs.unshift(doc);
+            saveData();
+            renderCategories();
+            renderDocs();
+            closeUpload();
+            showToast('מסמך הועלה');
+        }
+
+        function deleteDoc(index) {
+            if (confirm('למחוק מסמך זה?')) {
+                docs.splice(index, 1);
+                saveData();
+                renderCategories();
+                renderDocs();
+                showToast('מסמך נמחק');
+            }
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 2500);
+        }
+
+        document.querySelectorAll('.modal').forEach(m => {
+            m.addEventListener('click', function(e) {
+                if (e.target === this) {
+                    if (this.id === 'scannerModal') closeScanner();
+                    if (this.id === 'uploadModal') closeUpload();
+                    if (this.id === 'categoryModal') closeCategoryModal();
+                }
+            });
+        });
+
+        init();
+    </script>
+</body>
+</html>
